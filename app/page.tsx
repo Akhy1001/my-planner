@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import Sidebar from './components/Sidebar';
 import TodayView from './components/TodayView';
 import AgendaView from './components/AgendaView';
@@ -12,6 +13,13 @@ import GoalsView from './components/GoalsView';
 import SplashScreen from './components/SplashScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
+import { markBirthdaySeen, shouldShowBirthdaySurprise } from '@/lib/birthday-surprise';
+
+// Chargé uniquement le jour de l'événement : les autres jours, ce code n'est pas téléchargé
+const BirthdaySurprise = dynamic(() => import('./components/birthday-surprise'), {
+  ssr: false,
+  loading: () => <div style={{ position: 'fixed', inset: 0, zIndex: 9500, background: '#FBE1EC' }} />,
+});
 
 type Tab = 'today' | 'agenda' | 'habits' | 'notes' | 'goals';
 
@@ -29,6 +37,7 @@ export default function Home() {
   const [signOutProgress, setSignOutProgress] = useState(0);
   const [signOutStatus, setSignOutStatus] = useState('Fermeture sécurisée de session…');
   const [signingOutIsPink, setSigningOutIsPink] = useState(false);
+  const [birthdayClosed, setBirthdayClosed] = useState(false);
 
   const email = user?.email?.toLowerCase().trim();
   const displayName = email?.startsWith('anas.fz1001@')
@@ -72,6 +81,15 @@ export default function Home() {
   // Per-user profile themes (Section 3.2: Anas Bleu Tech, Rose Pastel Rose)
   const isPinkUser = user?.email === 'rstrpn05@gmail.com' || Boolean(user?.email?.toLowerCase().includes('rstrpn05'));
   const isSandUser = user?.email === 'anas.fz1001@gmail.com';
+
+  // Écran d'événement du profil rose : après le splash, une fois par connexion (DEV1-118)
+  const showBirthday =
+    mounted && !showSplash && !birthdayClosed && !isSigningOut && Boolean(user) && shouldShowBirthdaySurprise(isPinkUser);
+
+  const handleBirthdayClose = useCallback(() => {
+    markBirthdaySeen();
+    setBirthdayClosed(true);
+  }, []);
 
   useEffect(() => {
     if (isPinkUser) {
@@ -192,6 +210,11 @@ export default function Home() {
     <>
       {/* Splash screen overlay */}
       {showSplash && <SplashScreen onComplete={handleSplashComplete} isPinkUser={isPinkUser} />}
+
+      {/* Écran d'événement du profil rose */}
+      <AnimatePresence>
+        {showBirthday && <BirthdaySurprise key="birthday-surprise" onClose={handleBirthdayClose} />}
+      </AnimatePresence>
 
       {/* Main app with cinematic reveal */}
       <motion.div
