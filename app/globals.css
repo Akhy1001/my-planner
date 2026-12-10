@@ -37,6 +37,12 @@
   --gold-light: #FDBA74;
   --lavender: #8B5CF6;
 
+  /* Tags des notes (DEV1-146) */
+  --tag-idees: #D97706;
+  --tag-travail: #2563EB;
+  --tag-personnel: #059669;
+  --tag-projets: #7C3AED;
+
   /* Couleurs Sémantiques & Priorités (Section 3.3) */
   --priority-high: #EF4444;
   --priority-high-bg: #FEF2F2;
@@ -175,6 +181,12 @@ html.dark[data-theme="pink"] {
   --gold: #D483A0;
   --gold-light: #F0C8D8;
   --lavender: #B87EC0;
+
+  /* Tags des notes (DEV1-146) */
+  --tag-idees: #E11D48;
+  --tag-travail: #9D174D;
+  --tag-personnel: #D4607E;
+  --tag-projets: #A21CAF;
 
   /* Priorités en harmonie avec le thème rose */
   --priority-high: #C04472;
