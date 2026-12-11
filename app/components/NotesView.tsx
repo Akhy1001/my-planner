@@ -7,12 +7,19 @@ import { useNotes, Note } from '@/hooks/useNotes';
 import FormatToolbar from './FormatToolbar';
 import { Pin } from 'lucide-react';
 
+// Palette définie par profil dans globals.css (--tag-*) : Anas par défaut, rose pour le profil Rose
 const tagColors: Record<string, string> = {
-  'Idées': '#E11D48',      // Rose Corail vif & lumineux
-  'Travail': '#9D174D',    // Framboise velours intense
-  'Personnel': '#D4607E',  // Rose poudré signature
-  'Projets': '#A21CAF',    // Prune rosée / Fuchsia chic
+  'Idées': 'var(--tag-idees)',
+  'Travail': 'var(--tag-travail)',
+  'Personnel': 'var(--tag-personnel)',
+  'Projets': 'var(--tag-projets)',
 };
+
+const DEFAULT_TAG_COLOR = '#64748B';
+
+/** Variante translucide d'une couleur (fonctionne aussi avec une variable CSS). */
+const withAlpha = (color: string, percent: number): string =>
+  `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
 export default function NotesView() {
   const { notes, loading, addNote, updateNote, togglePin, deleteNote } = useNotes();
@@ -221,7 +228,7 @@ export default function NotesView() {
                         inset: 0,
                         borderRadius: '10px',
                         background: color,
-                        boxShadow: `0 2px 10px ${color}55`,
+                        boxShadow: `0 2px 10px ${withAlpha(color, 33)}`,
                         zIndex: -1,
                       }}
                     />
@@ -233,7 +240,7 @@ export default function NotesView() {
                       borderRadius: '50%',
                       background: isActive ? '#FFFFFF' : color,
                       flexShrink: 0,
-                      boxShadow: isActive ? '0 0 6px rgba(255, 255, 255, 0.7)' : `0 0 4px ${color}60`,
+                      boxShadow: isActive ? '0 0 6px rgba(255, 255, 255, 0.7)' : `0 0 4px ${withAlpha(color, 38)}`,
                       transition: 'all 0.2s ease',
                     }}
                   />
@@ -293,9 +300,9 @@ export default function NotesView() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{
                       fontSize: '0.65rem', padding: '2px 8px', borderRadius: '8px',
-                      background: (tagColors[note.tag] || '#64748B') + '22',
-                      color: tagColors[note.tag] || '#64748B',
-                      border: `1px solid ${(tagColors[note.tag] || '#64748B')}45`,
+                      background: withAlpha(tagColors[note.tag] || DEFAULT_TAG_COLOR, 13),
+                      color: tagColors[note.tag] || DEFAULT_TAG_COLOR,
+                      border: `1px solid ${withAlpha(tagColors[note.tag] || DEFAULT_TAG_COLOR, 27)}`,
                       fontWeight: 600,
                     }}>{note.tag}</span>
                     <span style={{ fontSize: '0.65rem', color: 'var(--stone-light)' }}>{timeAgo(note.updated_at)}</span>
@@ -361,7 +368,7 @@ export default function NotesView() {
                             inset: 0,
                             borderRadius: '10px',
                             background: color,
-                            boxShadow: `0 2px 10px ${color}55`,
+                            boxShadow: `0 2px 10px ${withAlpha(color, 33)}`,
                             zIndex: -1,
                           }}
                         />
@@ -373,7 +380,7 @@ export default function NotesView() {
                           borderRadius: '50%',
                           background: isSelected ? '#FFFFFF' : color,
                           flexShrink: 0,
-                          boxShadow: isSelected ? '0 0 6px rgba(255, 255, 255, 0.7)' : `0 0 4px ${color}60`,
+                          boxShadow: isSelected ? '0 0 6px rgba(255, 255, 255, 0.7)' : `0 0 4px ${withAlpha(color, 38)}`,
                           transition: 'all 0.2s ease',
                         }}
                       />
