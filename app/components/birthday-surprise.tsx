@@ -2,11 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { JetBrains_Mono, Nunito } from 'next/font/google';
+import { JetBrains_Mono } from 'next/font/google';
 import { startBirthdayAnimation } from '@/lib/birthday-ascii';
 
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: '700', display: 'block' });
-const display = Nunito({ subsets: ['latin'], weight: ['800', '900'], style: ['normal', 'italic'], display: 'block' });
+/**
+ * Nunito est déjà chargée pour toute l'app (layout + globals.css). On ne passe pas par
+ * next/font : Turbopack (dev) plante sur certaines URL Google Fonts de Nunito.
+ */
+const DISPLAY_FONT = "'Nunito', sans-serif";
 
 const NAME = 'Ninou';
 /** Le bouton arrive une fois le bouquet, le texte et le prénom dessinés. */
@@ -32,7 +36,7 @@ export default function BirthdaySurprise({ onClose }: BirthdaySurpriseProps) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const animation = startBirthdayAnimation({
       canvases: { bouquet, words, sky },
-      fonts: { mono: mono.style.fontFamily, display: display.style.fontFamily },
+      fonts: { mono: mono.style.fontFamily, display: DISPLAY_FONT },
       name: NAME,
       reduceMotion,
     });
@@ -60,11 +64,11 @@ export default function BirthdaySurprise({ onClose }: BirthdaySurpriseProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, scale: 1.03, filter: 'blur(10px)', transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className={display.className}
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 9500,
+        fontFamily: DISPLAY_FONT,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',

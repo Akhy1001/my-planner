@@ -13,7 +13,7 @@ import GoalsView from './components/GoalsView';
 import SplashScreen from './components/SplashScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
-import { markBirthdaySeen, shouldShowBirthdaySurprise } from '@/lib/birthday-surprise';
+import { isBirthdayPreview, markBirthdaySeen, shouldShowBirthdaySurprise } from '@/lib/birthday-surprise';
 
 // Chargé uniquement le jour de l'événement : les autres jours, ce code n'est pas téléchargé
 const BirthdaySurprise = dynamic(() => import('./components/birthday-surprise'), {
@@ -74,6 +74,7 @@ export default function Home() {
 
   useEffect(() => {
     if (mounted && !loading && !user && !isSigningOut) {
+      isBirthdayPreview(window.location.search); // mémorise ?surprise=1 avant de perdre l'URL (dev)
       router.replace('/login');
     }
   }, [user, loading, mounted, isSigningOut, router]);

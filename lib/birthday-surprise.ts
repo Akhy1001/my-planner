@@ -6,8 +6,10 @@ export const BIRTHDAY_DATE = '2026-12-05';
 /** Clé de session : l'écran ne revient pas tant que la session reste ouverte. */
 export const BIRTHDAY_SEEN_KEY = 'birthday-surprise-seen';
 
-/** Paramètre d'URL qui force l'écran en développement : `/?surprise=1`. */
+/** Paramètre d'URL qui force l'écran en développement : `/?surprise=1` (`/?surprise=0` pour arrêter). */
 const PREVIEW_PARAM = 'surprise';
+/** L'aperçu est mémorisé pour la session : il survit au passage par /login, qui perd le paramètre d'URL. */
+const PREVIEW_KEY = 'birthday-surprise-preview';
 
 export function isBirthdayToday(now: Date = new Date()): boolean {
   return format(now, 'yyyy-MM-dd') === BIRTHDAY_DATE;
@@ -15,7 +17,14 @@ export function isBirthdayToday(now: Date = new Date()): boolean {
 
 export function isBirthdayPreview(search: string): boolean {
   if (process.env.NODE_ENV !== 'development') return false;
-  return new URLSearchParams(search).get(PREVIEW_PARAM) === '1';
+  const param = new URLSearchParams(search).get(PREVIEW_PARAM);
+  try {
+    if (param === '1') sessionStorage.setItem(PREVIEW_KEY, '1');
+    if (param === '0') sessionStorage.removeItem(PREVIEW_KEY);
+    return sessionStorage.getItem(PREVIEW_KEY) === '1';
+  } catch {
+    return param === '1';
+  }
 }
 
 function alreadySeenThisSession(): boolean {
