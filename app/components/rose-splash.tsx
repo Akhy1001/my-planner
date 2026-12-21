@@ -19,9 +19,14 @@ const FALLBACK_MS = 6000;
 
 interface RoseSplashProps {
   onComplete: () => void;
+  /**
+   * Fondu de sortie avant `onComplete`. À désactiver quand une navigation suit (page de connexion) :
+   * l'écran reste alors affiché jusqu'à ce que la page suivante le remplace.
+   */
+  fadeOut?: boolean;
 }
 
-export default function RoseSplash({ onComplete }: RoseSplashProps) {
+export default function RoseSplash({ onComplete, fadeOut = true }: RoseSplashProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [leaving, setLeaving] = useState(false);
   const onCompleteRef = useRef(onComplete);
@@ -38,9 +43,13 @@ export default function RoseSplash({ onComplete }: RoseSplashProps) {
   const leave = useCallback(() => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    if (!fadeOut) {
+      finish();
+      return;
+    }
     setLeaving(true);
     setTimeout(finish, FADE_MS);
-  }, [finish]);
+  }, [finish, fadeOut]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
