@@ -21,6 +21,12 @@ const BirthdaySurprise = dynamic(() => import('./components/birthday-surprise'),
   loading: () => <div style={{ position: 'fixed', inset: 0, zIndex: 9500, background: '#FBE1EC' }} />,
 });
 
+// Écran de chargement du profil rose (DEV1-153) : les autres comptes ne téléchargent pas ce code
+const RoseSplash = dynamic(() => import('./components/rose-splash'), {
+  ssr: false,
+  loading: () => <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#FFFFFF' }} />,
+});
+
 type Tab = 'today' | 'agenda' | 'habits' | 'notes' | 'goals';
 
 const TAB_ORDER: Tab[] = ['today', 'agenda', 'habits', 'notes', 'goals'];
@@ -209,7 +215,12 @@ export default function Home() {
   return (
     <>
       {/* Splash screen overlay */}
-      {showSplash && <SplashScreen onComplete={handleSplashComplete} isPinkUser={isPinkUser} />}
+      {showSplash &&
+        (isPinkUser ? (
+          <RoseSplash onComplete={handleSplashComplete} />
+        ) : (
+          <SplashScreen onComplete={handleSplashComplete} isPinkUser={isPinkUser} />
+        ))}
 
       {/* Écran d'événement du profil rose */}
       <AnimatePresence>
