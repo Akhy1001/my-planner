@@ -353,6 +353,17 @@ export default function Home() {
       <AnimatePresence>
         {isSigningOut && (() => {
           const isRose = signingOutIsPink || isPinkUser;
+          // Profil rose : la rose ASCII remplace le logo ; la page garde la phrase, la barre et la redirection
+          if (isRose) {
+            return (
+              <RoseSplash
+                key="rose-signout"
+                status={signOutStatus}
+                progress={signOutProgress}
+                progressLabel="Déconnexion"
+              />
+            );
+          }
           const signoutPalette = isRose
             ? {
                 bg: '#FEF0F5',
