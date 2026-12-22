@@ -15,8 +15,16 @@ export interface RoseAnimation {
   stop: () => void;
 }
 
+/** Taille du cadre de la rose, en pixels CSS. */
+export interface RoseBox {
+  width: number;
+  height: number;
+}
+
 interface StartOptions {
   canvas: HTMLCanvasElement;
+  /** Taille du cadre, relue à chaque redimensionnement de la fenêtre. */
+  measure: () => RoseBox;
   /** Famille CSS de la police à chasse fixe. */
   fontFamily: string;
   reduceMotion: boolean;
@@ -59,15 +67,14 @@ const BUD: RGB = [196, 156, 174]; // bouton encore fermé, peu coloré
 const EDGE: RGB = [132, 20, 64]; // rebords des pétales, plus foncés que le remplissage
 const STAMEN: RGB = [206, 150, 16];
 const STAMEN_LIGHT: RGB = [232, 186, 56];
-const LEAF_DEEP: RGB = [18, 84, 44];
-const LEAF: RGB = [64, 146, 80];
-const LEAF_EDGE: RGB = [20, 96, 50];
+const LEAF_DEEP: RGB = [22, 92, 48];
+const LEAF: RGB = [70, 156, 84];
+const LEAF_EDGE: RGB = [18, 82, 42]; // contour des sépales, plus foncé pour bien ressortir sur le blanc
 
 /** Rampe du plus dense (ombre) au plus léger (lumière) : sur fond blanc, la densité fait l'ombre. */
 const RAMP = '@%#O&xo*+=~-;:,.';
 /** Part de la rampe utilisée : les caractères les plus légers disparaîtraient sur le blanc. */
 const RAMP_SPAN = 0.72;
-const PHRASE = 'let it bloom ';
 
 // ── Surface ───────────────────────────────────────────────────────────────────────
 const NX_MIN = 34; // le long d'un pétale (du cœur vers le bord)
@@ -107,6 +114,9 @@ function sampleRose(b: number, out: Float32Array, nx: number, nt: number): void 
   }
 }
 
+/** Ouverture finale : à petite taille, une rose à demi ouverte se reconnaît mieux qu'une fleur à plat. */
+const OPEN_MAX = 0.75;
+
 /**
  * Chronologie courte d'un écran de chargement : la rose pousse, éclot en ~2,4 s
  * puis reste ouverte (le composant gère la sortie).
@@ -114,9 +124,9 @@ function sampleRose(b: number, out: Float32Array, nx: number, nt: number): void 
 function bloomAt(t: number): BloomState {
   const open = smooth(0.15, 2.4, t);
   const grow = smooth(0, 0.8, t);
-  return { b: 0.12 + 0.98 * open, scale: (0.35 + 0.65 * smooth(0, 2.2, t)) * grow, open, alive: grow > 0.01 };
+  return { b: 0.12 + (OPEN_MAX - 0.12) * open, scale: (0.35 + 0.65 * smooth(0, 2.2, t)) * grow, open, alive: grow > 0.01 };
 }
-const FULL: BloomState = { b: 1, scale: 1, open: 1, alive: true };
+const FULL: BloomState = { b: OPEN_MAX, scale: 1, open: 1, alive: true };
 
 // ── Scène ─────────────────────────────────────────────────────────────────────────
 function createScene(cols: number, rows: number): (t: number, reduce: boolean) => Frame {
@@ -130,7 +140,7 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
   const ch: string[] = new Array<string>(N).fill(' ');
   const col: (RGB | null)[] = new Array<RGB | null>(N).fill(null);
   const ASPECT = 0.6 * 1.12; // case 0.6em × 1em, légèrement étirée en hauteur
-  const RY = 1 / 0.6; // une ligne vaut 1,67 colonne
+  const RY = 1 / 0.6; // une ligne vaut 1,67 colonne : les distances restent isotropes à l'écran
 
   // Vue légèrement plongeante
   const ELEV = 0.62;
@@ -142,12 +152,13 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
   const V: Vec3 = [0, -dY, -dZ]; // vers l'observateur
   const H = normalize([L[0] + V[0], L[1] + V[1], L[2] + V[2]]);
 
-  const unit = Math.min(cols * 0.27, rows * 0.85);
+  // la fleur ouverte occupe ~2,1 unités en largeur et ~0,8 en hauteur : elle remplit le cadre
+  const unit = Math.min(cols / 2.2, rows / 0.92);
   const nx = Math.round(clamp(unit * 0.7, NX_MIN, 64));
   const nt = Math.round(clamp(unit * 70, NT_MIN, 6400));
   const pts = new Float32Array(nx * nt * 3);
   const EDGE_GAP = 0.11; // écart de profondeur qui dessine le rebord d'un pétale
-  const R = { x: cols / 2, y: rows * 0.5 + unit * 0.06, s: unit };
+  const R = { x: cols / 2, y: rows * 0.5 + unit * 0.1, s: unit };
 
   function drawRose(t: number, st: BloomState): void {
     sampleRose(st.b, pts, nx, nt);
@@ -231,11 +242,12 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
     }
   }
 
-  function plot(x: number, y: number, l: number, d: number, who: number): void {
+  function plotSepal(x: number, y: number, l: number, who: number): void {
     const xi = Math.round(x);
     const yi = Math.round(y);
     if (xi < 0 || yi < 0 || xi >= cols || yi >= rows) return;
     const c = yi * cols + xi;
+    const d = 3.5; // derrière les pétales : les sépales dépassent sous la fleur
     if (kind[c] && depth[c] <= d) return;
     kind[c] = 3;
     lum[c] = l;
@@ -245,9 +257,12 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
     spec[c] = 0;
   }
 
-  /** Sépale : pointe verte légèrement courbée, attachée en (ax, ay), orientée selon l'angle a. */
+  /**
+   * Sépale : pointe verte attachée en (ax, ay), orientée selon l'angle a (π/2 = vers le bas),
+   * dont la pointe se recourbe d'un côté (bend).
+   */
   function drawSepal(ax: number, ay: number, a: number, len: number, wid: number, bend: number, who: number): void {
-    if (len < 1.5) return;
+    if (len < 2) return;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     const reach = len + wid + 2;
@@ -259,20 +274,41 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
         const al = (dx * ca + Y * sa) / len;
         if (al < 0 || al > 1) continue;
         const ac = -dx * sa + Y * ca - bend * len * al * al;
-        const w = wid * Math.pow(Math.sin(Math.PI * Math.pow(al, 0.7)), 0.8);
-        if (Math.abs(ac) > w) continue;
-        const side = ac / (w || 1);
-        const l = (side < 0 ? 0.62 : 0.36) * (1 - 0.35 * side * side) + 0.12 * (1 - al);
-        plot(ax + dx, ay + dy, clamp(l), 3.5, who);
+        const w = wid * Math.pow(Math.sin(Math.PI * Math.pow(al, 0.6)), 0.7);
+        // la pointe trop fine laisserait des caractères isolés au bout de la feuille
+        if (w < 0.7 || Math.abs(ac) > w) continue;
+        const side = ac / w;
+        // une moitié dans la lumière, l'autre dans l'ombre, nervure centrale plus claire
+        const l = (side < 0 ? 0.6 : 0.34) * (1 - 0.3 * side * side) + (Math.abs(side) < 0.15 ? 0.18 : 0);
+        plotSepal(ax + dx, ay + dy, clamp(l), who);
       }
     }
   }
 
+  /**
+   * Base verte de la fleur : un bout de tige et quatre sépales en diagonale
+   * (deux grands à l'extérieur, deux petits au centre), qui grandissent avec la fleur.
+   */
   function drawSepals(st: BloomState): void {
     const S = R.s * st.scale;
-    const base = R.y + 0.36 * S * ASPECT; // base de la fleur
-    [-1.25, -0.55, 0.15, 0.85, 1.45].forEach((da, n) => {
-      drawSepal(R.x + da * S * 0.06, base - 1, Math.PI / 2 + da * 0.75, S * 0.3, S * 0.045, 0.25 * Math.sign(da), 30 + n);
+    const base = R.y + 0.28 * S * ASPECT; // base de la fleur
+    // bout de tige, éclairé à gauche
+    const stemW = Math.max(1, S * 0.03);
+    const stemLen = (S * 0.42) / RY;
+    for (let y = base; y <= base + stemLen; y += 0.5) {
+      for (let o = -stemW; o <= stemW; o += 0.5) {
+        plotSepal(R.x + o, y, 0.62 - 0.3 * ((o + stemW) / (2 * stemW)), 29);
+      }
+    }
+    // écart par rapport à la verticale (rad), longueur relative et courbure de la pointe (vers le haut)
+    const sepals: readonly (readonly [number, number, number])[] = [
+      [-1.3, 0.34, 0.45],
+      [-0.5, 0.18, 0.2],
+      [0.5, 0.18, -0.2],
+      [1.3, 0.34, -0.45],
+    ];
+    sepals.forEach(([da, len, bend], n) => {
+      drawSepal(R.x + da * S * 0.04, base, Math.PI / 2 - da, S * len, S * 0.06, bend, 30 + n);
     });
   }
 
@@ -299,12 +335,8 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
     }
   }
 
-  /** Caractère de remplissage : la phrase glissée dans les tons moyens, la rampe ailleurs. */
-  function fillChar(l: number, x: number, y: number, t: number, phrase: boolean): string {
-    if (phrase && l > 0.5 && l < 0.64) {
-      const c = PHRASE[(x + y * 5 + Math.floor(t * 3)) % PHRASE.length];
-      if (c !== ' ') return c;
-    }
+  /** Caractère de remplissage selon la lumière. */
+  function fillChar(l: number): string {
     return RAMP[Math.min(RAMP.length - 1, Math.floor(l * RAMP_SPAN * RAMP.length))];
   }
 
@@ -359,7 +391,7 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
         const e = edgeChar(ex, ey);
         const l = lum[c];
         if (k === 3) {
-          ch[c] = e ?? fillChar(l * 0.85, x, y, t, false);
+          ch[c] = e ?? fillChar(l * 0.85);
           col[c] = e ? LEAF_EDGE : mix(LEAF_DEEP, LEAF, smooth(0.1, 0.8, l));
           continue;
         }
@@ -373,7 +405,7 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
         let cc = l < 0.33 ? mix(DEEP, CRIMSON, l / 0.33) : l < 0.7 ? mix(CRIMSON, PINK, (l - 0.33) / 0.37) : mix(PINK, PALE, (l - 0.7) / 0.3);
         cc = mix(cc, SHINE, clamp(sv * 1.3));
         col[c] = e ? mix(BUD, EDGE, tnt) : mix(mix(DEEP, BUD, 0.2 + 0.8 * l), cc, tnt);
-        ch[c] = e ?? (sv > 0.8 ? '-' : fillChar(clamp(l + sv * 0.3), x, y, t, true));
+        ch[c] = e ?? (sv > 0.8 ? '-' : fillChar(clamp(l + sv * 0.3)));
       }
     }
     return { ch, col };
@@ -383,7 +415,7 @@ function createScene(cols: number, rows: number): (t: number, reduce: boolean) =
 // ── Boucle de rendu ───────────────────────────────────────────────────────────────
 const FRAME_MS = 33; // ~30 images par seconde
 
-export function startRoseAnimation({ canvas, fontFamily, reduceMotion }: StartOptions): RoseAnimation {
+export function startRoseAnimation({ canvas, measure, fontFamily, reduceMotion }: StartOptions): RoseAnimation {
   const ctx = canvas.getContext('2d');
   if (!ctx) return { stop: () => {} };
   const context: CanvasRenderingContext2D = ctx;
@@ -398,19 +430,19 @@ export function startRoseAnimation({ canvas, fontFamily, reduceMotion }: StartOp
   let start = 0;
   let last = 0;
   let stopped = false;
+  let lastT = 0; // instant de la dernière image, pour la redessiner après un recalcul de la grille
 
   const font = (): string => `700 ${cell}px ${fontFamily}`;
 
   function setup(): void {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    // grille fine (~6 px par ligne) ; plus grossière sur petit écran pour rester fluide
-    cell = Math.max(5, Math.min(9, Math.round(Math.min(vw, vh * 1.4) / 170)));
+    const box = measure();
+    // 6 px par ligne : assez de caractères pour le détail des pétales, chacun restant distinct
+    cell = 6;
     context.font = font();
     cw = context.measureText('M').width || cell * 0.6;
-    cols = Math.floor(vw / cw);
-    rows = Math.floor(vh / cell);
+    cols = Math.max(20, Math.floor(box.width / cw));
+    rows = Math.max(10, Math.floor(box.height / cell));
     render = createScene(cols, rows);
     canvas.width = Math.round(cols * cw * dpr);
     canvas.height = Math.round(rows * cell * dpr);
@@ -419,6 +451,7 @@ export function startRoseAnimation({ canvas, fontFamily, reduceMotion }: StartOp
   }
 
   function draw(t: number): void {
+    lastT = t;
     const { ch, col } = render(t, reduceMotion);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, cols * cw, rows * cell);
@@ -450,9 +483,10 @@ export function startRoseAnimation({ canvas, fontFamily, reduceMotion }: StartOp
     raf = requestAnimationFrame(loop);
   }
 
+  /** Recalcule la grille (taille, police) puis redessine aussitôt : un canvas redimensionné est vidé. */
   function onResize(): void {
     setup();
-    if (reduceMotion) draw(0);
+    draw(lastT);
   }
 
   setup();
@@ -465,7 +499,7 @@ export function startRoseAnimation({ canvas, fontFamily, reduceMotion }: StartOp
   } else {
     raf = requestAnimationFrame(loop);
     document.fonts?.ready.then(() => {
-      if (!stopped) setup();
+      if (!stopped) onResize();
     });
   }
   window.addEventListener('resize', onResize);
