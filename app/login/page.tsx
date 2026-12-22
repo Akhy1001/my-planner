@@ -1,10 +1,17 @@
 'use client';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles, Heart } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+
+// Écran de bienvenue du profil rose (DEV1-153) : les autres comptes ne téléchargent pas ce code
+const RoseSplash = dynamic(() => import('../components/rose-splash'), {
+  ssr: false,
+  loading: () => <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#FFFFFF' }} />,
+});
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +28,7 @@ export default function LoginPage() {
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState('Authentification validée…');
   const [loadingIsRose, setLoadingIsRose] = useState(false);
+  const [showRoseWelcome, setShowRoseWelcome] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
@@ -101,9 +109,20 @@ export default function LoginPage() {
       setLoading(false);
     } else {
       setLoading(false);
-      startLoadingSimulation(roseUser);
+      if (roseUser) {
+        setShowRoseWelcome(true); // la rose remplace l'écran de chargement habituel
+      } else {
+        startLoadingSimulation(roseUser);
+      }
     }
   };
+
+  const handleRoseWelcomeComplete = useCallback(() => {
+    try {
+      sessionStorage.setItem('splash-seen', '1');
+    } catch {}
+    router.push('/');
+  }, [router]);
 
   return (
     <div
@@ -516,6 +535,9 @@ export default function LoginPage() {
           <span>Accès membre sécurisé · My Planner</span>
         </div>
       </motion.div>
+
+      {/* ── Profil rose : la rose ASCII qui éclot sert d'écran de bienvenue ── */}
+      {showRoseWelcome && <RoseSplash onComplete={handleRoseWelcomeComplete} fadeOut={false} />}
 
       {/* ── Écran de chargement immersif post-connexion (Monochrome ou Rose selon le compte) ── */}
       <AnimatePresence>
