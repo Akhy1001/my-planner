@@ -587,6 +587,140 @@ input:focus, textarea:focus {
   transform: scale(0.9) !important;
 }
 
+/* ── Fleurs derrière le message d'accueil et les titres des sections (profil rose) ── */
+.flower-host {
+  position: relative;
+  isolation: isolate;
+}
+
+.flower-decor {
+  position: absolute;
+  inset: -32px 0 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 14%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+
+.flower {
+  position: absolute;
+  left: var(--flower-x);
+  top: var(--flower-y);
+  width: var(--flower-size);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: var(--flower-rotate);
+}
+
+.flower svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation:
+    flowerBloom 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--flower-bloom-delay) backwards,
+    flowerSway var(--flower-sway-duration) ease-in-out infinite alternate;
+}
+
+.flower-decor-habits {
+  inset: -32px 0 -18px;
+}
+
+.flower-decor-agenda {
+  inset: 0;
+  border-radius: inherit;
+  mask-image: none;
+}
+
+.flower-decor-notes {
+  inset: -20px -16px -10px;
+}
+
+.flower-decor-goals {
+  inset: -24px -16px -16px;
+}
+
+@media (max-width: 1024px) {
+  .flower-decor-goals {
+    inset: -18px -12px -14px;
+  }
+}
+
+/* Zone vide de Notes et Objectifs : couronne de fleurs autour du message */
+.flower-empty-zone {
+  container-type: inline-size;
+}
+
+.flower-empty-message {
+  width: min(360px, 100%);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.flower-decor-wreath {
+  inset: 0;
+  overflow: visible;
+  mask-image: none;
+}
+
+/* Trop étroit pour entourer le texte */
+@container (max-width: 280px) {
+  .flower-decor-wreath {
+    display: none;
+  }
+}
+
+@keyframes flowerBloom {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes flowerSway {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+/* En-tête étroit : les fleurs passent sous le texte, on les estompe */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .flower-decor-today {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 640px) {
+  .flower-decor-today {
+    inset: -22px 0 0;
+  }
+
+  .flower {
+    left: var(--flower-mobile-x);
+    top: var(--flower-mobile-y);
+    width: calc(var(--flower-size) * var(--flower-mobile-scale));
+  }
+
+  .flower-desktop-only {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flower svg {
+    animation: none;
+  }
+}
+
 @keyframes greetingStarTwinkle {
   0%, 100% {
     transform: scale(1) rotate(0deg);

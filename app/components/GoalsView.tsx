@@ -1,5 +1,6 @@
 'use client';
 import AddButton from './AddButton';
+import FlowerDecor from './flower-decor';
 import { Target, ScribbleStrikethrough, TextReveal } from './animate-ui';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -13,7 +14,7 @@ const categoryColors: Record<string, string> = {
   'Personnel': 'var(--sage)',
 };
 
-export default function GoalsView() {
+export default function GoalsView({ isRose = false }: { isRose?: boolean }) {
   const {
     goals,
     loading,
@@ -73,11 +74,13 @@ export default function GoalsView() {
       }}>
         {/* Header avec animation d'apparition */}
         <motion.div
+          className={isRose ? 'flower-host' : undefined}
           initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', padding: '0 4px' }}
         >
+          {isRose && <FlowerDecor variant="goals" />}
           <TextReveal
             as="h1"
             delay={0.06}
@@ -250,12 +253,16 @@ export default function GoalsView() {
           ) : (
             <motion.div
               key="empty-select"
+              className={isRose ? 'flower-empty-zone' : undefined}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--stone)' }}
             >
-              <div className="font-display">Sélectionnez un objectif</div>
+              <div className={isRose ? 'flower-host flower-empty-message' : undefined}>
+                {isRose && <FlowerDecor variant="wreath" />}
+                <div className="font-display">Sélectionnez un objectif</div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

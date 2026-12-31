@@ -1,5 +1,6 @@
 'use client';
 import AddButton from './AddButton';
+import FlowerDecor from './flower-decor';
 import { Trash, TextReveal } from './animate-ui';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import React from 'react';
@@ -152,7 +153,7 @@ const defaultForm: EventFormState = {
   recurrence: 'none',
 };
 
-export default function AgendaView() {
+export default function AgendaView({ isRose = false }: { isRose?: boolean }) {
   const [view, setView] = useState<'month' | 'week'>('month');
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
   const [currentWeekStart, setCurrentWeekStart] = useState(startOfWeek(new Date(), WEEK_OPTS));
@@ -332,12 +333,13 @@ export default function AgendaView() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
         {/* Header Bento Card avec animation d'apparition */}
         <motion.div
-          className="agenda-bento-card"
+          className={`agenda-bento-card${isRose ? ' flower-host' : ''}`}
           initial={{ opacity: 0, y: 16, scale: 0.98, filter: 'blur(8px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}
         >
+          {isRose && <FlowerDecor variant="agenda" />}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
               width: '40px',

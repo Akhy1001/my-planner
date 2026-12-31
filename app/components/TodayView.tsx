@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Trash, CheckCircle, Edit, ScribbleStrikethrough, TextReveal } from './animate-ui';
 import AddButton from './AddButton';
 import TaskSubtasks from './task-subtasks';
+import FlowerDecor from './flower-decor';
 import { useTasks, Task } from '@/hooks/useTasks';
 import { useJournal } from '@/hooks/useJournal';
 import { useAuth } from '@/hooks/useAuth';
@@ -122,11 +123,13 @@ export default function TodayView() {
       
       {/* ── 1. HEADER BENTO & ANNEAU CIRCULAIRE APPLE WATCH STYLE ── */}
       <motion.div
-        className="today-header-bento"
+        className={`today-header-bento${isRose ? ' flower-host' : ''}`}
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       >
+        {isRose && <FlowerDecor variant="today" />}
+
         {/* Titre & Date */}
         <div>
           <TextReveal
