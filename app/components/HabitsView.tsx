@@ -1,5 +1,6 @@
 'use client';
 import AddButton from './AddButton';
+import FlowerDecor from './flower-decor';
 import { Trash, TextReveal } from './animate-ui';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -10,7 +11,7 @@ const today = format(new Date(), 'yyyy-MM-dd');
 const last30Days = eachDayOfInterval({ start: subDays(new Date(), 29), end: new Date() }).map(d => format(d, 'yyyy-MM-dd'));
 const last7 = last30Days.slice(-7);
 
-export default function HabitsView() {
+export default function HabitsView({ isRose = false }: { isRose?: boolean }) {
   const { habits, loading, toggleToday, addHabit, deleteHabit } = useHabits();
   const [showAdd, setShowAdd] = useState(false);
   const [newHabit, setNewHabit] = useState({ name: '', icon: '⭐', color: 'var(--sage)', target: 7 });
@@ -28,7 +29,8 @@ export default function HabitsView() {
   return (
     <div className="habits-view-container">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
+      <div className={isRose ? 'flower-host' : undefined} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '28px' }}>
+        {isRose && <FlowerDecor variant="habits" />}
         <div>
           <TextReveal
             as="h1"

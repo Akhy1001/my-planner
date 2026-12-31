@@ -194,10 +194,10 @@ export default function Home() {
   const renderView = () => {
     switch (activeTab) {
       case 'today':  return <TodayView />;
-      case 'agenda': return <AgendaView />;
-      case 'habits': return <HabitsView />;
-      case 'notes':  return <NotesView />;
-      case 'goals':  return <GoalsView />;
+      case 'agenda': return <AgendaView isRose={isPinkUser} />;
+      case 'habits': return <HabitsView isRose={isPinkUser} />;
+      case 'notes':  return <NotesView isRose={isPinkUser} />;
+      case 'goals':  return <GoalsView isRose={isPinkUser} />;
     }
   };
 

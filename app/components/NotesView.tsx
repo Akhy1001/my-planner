@@ -1,5 +1,6 @@
 'use client';
 import AddButton from './AddButton';
+import FlowerDecor from './flower-decor';
 import { TextReveal } from './animate-ui';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -21,7 +22,7 @@ const DEFAULT_TAG_COLOR = '#64748B';
 const withAlpha = (color: string, percent: number): string =>
   `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
-export default function NotesView() {
+export default function NotesView({ isRose = false }: { isRose?: boolean }) {
   const { notes, loading, addNote, updateNote, togglePin, deleteNote } = useNotes();
   const [selected, setSelected] = useState<Note | null>(null);
   const [search, setSearch] = useState('');
@@ -120,7 +121,8 @@ export default function NotesView() {
       }}>
         {/* Search + Add */}
         <div style={{ padding: '20px 16px 12px' }}>
-          <div style={{ marginBottom: '14px' }}>
+          <div className={isRose ? 'flower-host' : undefined} style={{ marginBottom: '14px' }}>
+            {isRose && <FlowerDecor variant="notes" />}
             <TextReveal
               as="h1"
               delay={0.06}
@@ -470,8 +472,9 @@ export default function NotesView() {
             </div>
           </>
         ) : (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--stone)' }}>
-            <div style={{ textAlign: 'center' }}>
+          <div className={isRose ? 'flower-empty-zone' : undefined} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--stone)' }}>
+            <div className={isRose ? 'flower-host flower-empty-message' : undefined} style={{ textAlign: 'center' }}>
+              {isRose && <FlowerDecor variant="wreath" />}
               <div style={{ fontSize: '3rem', marginBottom: '12px' }}>◫</div>
               <div className="font-display" style={{ }}>Sélectionnez une note</div>
             </div>
